@@ -67,6 +67,8 @@
           <h2 id="lesson-title">Drill</h2>
         </div>
       </div>
+      <div class="level-picker" id="level-picker" role="radiogroup" aria-label="Choose a level"></div>
+      <div class="level-intro" id="level-intro" hidden></div>
       <ul class="cue-list" id="lesson-cues"></ul>
       <div class="example"><span class="lbl">Think of it like this</span><span id="lesson-example"></span></div>
       <div class="how-to" id="lesson-howto"></div>
@@ -100,6 +102,7 @@
   <!-- RESULT -->
   <main id="result" class="screen" hidden>
     <article class="result-card">
+      <div class="unlock-banner" id="res-unlock" hidden></div>
       <div class="big-stars" id="res-stars"></div>
       <h2 id="res-title">Nice work!</h2>
       <div class="result-score" id="res-score"></div>
@@ -113,7 +116,8 @@
       </div>
       <div class="btn-row">
         <button class="btn ghost" data-go="home">All drills</button>
-        <button class="btn" id="retry-btn">Play again</button>
+        <button class="btn ghost" id="retry-btn">Play again</button>
+        <button class="btn" id="next-level-btn" hidden>Next level</button>
       </div>
     </article>
   </main>

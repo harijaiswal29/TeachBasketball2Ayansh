@@ -109,7 +109,7 @@
     return { x: ((e.clientX - r.left) / r.width) * HA.W, y: ((e.clientY - r.top) / r.height) * HA.H };
   }
   canvas.addEventListener("pointerdown", (e) => {
-    ac(); canvas.setPointerCapture(e.pointerId);
+    ac(); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
     const d = HA.current; if (d && d.onPointerDown) d.onPointerDown(toLogical(e));
     e.preventDefault();
   });
@@ -152,7 +152,7 @@
       let held = false;
       const press = () => { if (el.disabled || held) return; held = true; ac(); el.classList.add("pressed"); b.down && b.down(); };
       const release = () => { if (!held) return; held = false; el.classList.remove("pressed"); b.up && b.up(); };
-      el.addEventListener("pointerdown", (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); press(); });
+      el.addEventListener("pointerdown", (e) => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} press(); });
       el.addEventListener("pointerup", release);
       el.addEventListener("pointercancel", release);
       el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); press(); setTimeout(release, 120); } });

@@ -173,6 +173,42 @@ button:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
 .drill-card .d-skill { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
 .drill-card .d-stars { font-size: 15px; letter-spacing: 2px; color: var(--ball); }
 .drill-card .d-stars .off { color: #d8c8b0; }
+.d-levels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.lv-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 900; letter-spacing: .3px;
+  background: var(--paper-2); color: var(--ink-soft);
+  border-radius: 999px; padding: 2px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.lv-chip .st { color: var(--ball); letter-spacing: 1px; }
+.lv-chip .st .off { color: #d8c8b0; }
+.lv-chip.locked { opacity: .55; }
+
+/* level picker on the coach card */
+.level-picker { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 8px; }
+.lv-btn {
+  border: 2px solid var(--paper-2); background: #fff; color: var(--ink);
+  border-radius: 14px; padding: 8px 6px; text-align: center;
+  display: flex; flex-direction: column; gap: 1px; align-items: center;
+  min-width: 0;
+}
+.lv-btn .lv-num { font-size: 11px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-soft); }
+.lv-btn .lv-name { font-family: var(--font-display); font-size: 15px; line-height: 1.1; }
+.lv-btn .lv-st { font-size: 13px; color: var(--ball); letter-spacing: 1px; }
+.lv-btn .lv-st .off { color: #d8c8b0; }
+.lv-btn[aria-checked="true"] { border-color: var(--ball); background: #ffeadb; }
+.lv-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.lv-btn .lv-lock { font-size: 11px; font-weight: 800; color: var(--ink-soft); }
+.level-intro {
+  background: var(--ink); color: var(--paper); border-radius: 14px; padding: 10px 12px;
+  font-weight: 800; font-size: 14.5px;
+}
+.level-intro b { color: var(--warn); }
+.unlock-banner {
+  background: var(--good); color: #fff; border-radius: 14px; padding: 10px 12px;
+  text-align: center; font-family: var(--font-display); font-size: 17px; letter-spacing: .4px;
+}
 
 .tip-of-day {
   background: var(--navy-2); border: 1px dashed var(--navy-3);

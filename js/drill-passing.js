@@ -3,6 +3,13 @@
   "use strict";
   const C = HA.colors;
   const REPS = 10, ME = { x: 180, y: 452 };
+  // per level: pass-fake reps (defender reading your eyes), decision time, defense rotations
+  const LV = {
+    1: { fake: 0, limit: 5, rotate: 0 },
+    2: { fake: 0.3, limit: 4, rotate: 0 },
+    3: { fake: 0.25, limit: 3.2, rotate: 0.35 },
+  };
+  let LVL = LV[1];
   const MATES = [{ x: 62, y: 215 }, { x: 180, y: 175 }, { x: 298, y: 215 }];
   const S = {};
   const PASS = {
@@ -15,24 +22,45 @@
     S.open = Math.floor(Math.random() * 3);
     // early reps teach each case once, then random
     const order = ["chest", "bounce", "overhead"];
-    S.answer = S.rep < 3 ? order[S.rep] : HA.pick(order);
+    S.needFake = false; S.faked = false; S.fakeT = 0; S.rotated = false;
+    if (LVL.fake && (S.rep === 0 || (S.rep >= 2 && Math.random() < LVL.fake))) {
+      S.needFake = true; S.answer = "chest"; // after the fake, the lane opens for a chest pass
+    } else {
+      S.answer = LVL.fake ? HA.pick(order) : S.rep < 3 ? order[S.rep] : HA.pick(order);
+    }
+    S.rotateAt = LVL.rotate && !S.needFake && Math.random() < LVL.rotate ? 0.8 : 0;
+    placeLane();
+    S.target = null; S.state = "look"; S.t = 0; S.ball = null;
+    HA.$("hud-time").textContent = "Pass " + (S.rep + 1) + "/" + REPS;
+    setPassButtons(false);
+  }
+
+  function placeLane() {
     const m = MATES[S.open];
-    if (S.answer === "chest") {
+    if (S.answer === "chest" && !S.needFake) {
       // help defender is far from the lane
       const side = m.x < 180 ? 1 : m.x > 180 ? -1 : HA.pick([-1, 1]);
       S.lane = { x: 180 + side * 105, y: 330, hands: "low" };
     } else {
       // help defender steps into the passing lane, at about the middle
       const y0 = ME.y - 100, y1 = m.y - 50, t = (y0 - 280) / (y0 - y1);
-      S.lane = { x: ME.x + (m.x - ME.x) * t, y: 318, hands: S.answer === "bounce" ? "high" : "low" };
+      S.lane = { x: ME.x + (m.x - ME.x) * t, y: 318, hands: S.needFake ? "eyes" : S.answer === "bounce" ? "high" : "low" };
     }
-    S.target = null; S.state = "look"; S.t = 0; S.ball = null;
-    HA.$("hud-time").textContent = "Pass " + (S.rep + 1) + "/" + REPS;
-    setPassButtons(false);
+    S.lane.x0 = S.lane.x;
+  }
+
+  function fakePass() {
+    if (S.over || S.state !== "pick") return;
+    if (S.needFake && !S.faked) {
+      S.faked = true; S.fakeT = 0; HA.sfx.tick();
+      HA.toast("He bit on the fake! The lane is open. Pass it!", "good", 1500);
+    } else {
+      HA.toast("No fake needed here. Read the defender's hands and pass.", "", 1500);
+    }
   }
 
   function setPassButtons(on) {
-    ["chest", "bounce", "overhead"].forEach((k) => { if (S.btn[k]) { S.btn[k].disabled = !on; S.btn[k].classList.toggle("hot", on); } });
+    ["chest", "bounce", "overhead", "fake"].forEach((k) => { if (S.btn[k]) { S.btn[k].disabled = !on; S.btn[k].classList.toggle("hot", on); } });
   }
 
   function chooseMate(i) {
@@ -50,7 +78,7 @@
   function throwPass(type) {
     if (S.over || S.state !== "pick") return;
     S.state = "fly"; S.t = 0; S.type = type;
-    S.ok = type === S.answer;
+    S.ok = type === S.answer && !(S.needFake && !S.faked);
     setPassButtons(false);
     S.ball = { type };
   }
@@ -58,7 +86,16 @@
   function update(dt) {
     if (S.over) return;
     S.t += dt; S.clock += dt;
-    if ((S.state === "look" || S.state === "pick") && S.t > 5) {
+    if (S.faked) S.fakeT += dt;
+    // level 3: the defense rotates after you pick a teammate, so check again before you throw
+    if (S.state === "pick" && S.rotateAt && !S.rotated && S.t > S.rotateAt) {
+      S.rotated = true;
+      S.open = HA.pick([0, 1, 2].filter((i) => i !== S.open));
+      placeLane(); S.target = null; S.state = "look"; S.t = Math.max(0, S.t - 1.5);
+      setPassButtons(false); HA.sfx.whistle();
+      HA.toast("The defense rotated! Your teammate got covered. Find the NEW open player.", "bad", 2000);
+    }
+    if ((S.state === "look" || S.state === "pick") && S.t > LVL.limit) {
       S.state = "after"; S.t = 0; S.misses++;
       HA.sfx.whistle(); HA.toast("Too slow, the defense recovered. Decide fast: see it, pass it!", "bad", 2200);
       setPassButtons(false);
@@ -67,7 +104,8 @@
       if (!S.ok && S.t >= dur * 0.5) {
         S.state = "after"; S.t = 0; S.misses++; HA.sfx.bad();
         let msg;
-        if (S.answer === "chest") msg = "The lane was open! Use a quick chest pass, it's the fastest.";
+        if (S.needFake && !S.faked) msg = "Intercepted! He was reading your eyes. Pass fake first, THEN pass.";
+        else if (S.answer === "chest") msg = "The lane was open! Use a quick chest pass, it's the fastest.";
         else if (S.answer === "bounce") msg = "Deflected! Hands were HIGH, so go UNDER them with a bounce pass.";
         else msg = "Deflected! Hands were LOW, so go OVER them with an overhead pass.";
         HA.toast(msg, "bad", 2800);
@@ -132,15 +170,18 @@
 
     // lane (help) defender
     const L = S.lane;
-    const high = L.hands === "high";
-    let defX = L.x;
+    const jumped = S.faked ? Math.min(1, S.fakeT / 0.3) : 0;
+    const high = L.hands === "high" || jumped > 0;
+    let defX = L.x0 + (L.x0 < 180 ? -1 : 1) * 75 * jumped; // bites on the fake and leaves the lane
     if (S.state === "fly" && !S.ok) defX = L.x; // stays to deflect
     HA.drawPlayer(g, defX, L.y, {
       h: 104, jersey: C.jersey2, num: 5, face: 0.001, crouch: high ? 0.1 : 0.7, legSpread: 14,
       armL: high ? -(Math.PI - 0.25) : -0.9, armR: high ? Math.PI - 0.25 : 0.9,
     });
     if (S.state === "pick" || S.state === "look") {
-      HA.text(g, high ? "hands HIGH" : (S.answer === "chest" ? "not in the lane" : "hands LOW"), defX, L.y + 16, 11, C.ink, "center", 900);
+      const lbl = L.hands === "eyes" ? (S.faked ? "fooled!" : "reading your eyes") : high ? "hands HIGH" : (S.answer === "chest" ? "not in the lane" : "hands LOW");
+      HA.text(g, lbl, defX, L.y + 16, 11, C.ink, "center", 900);
+      if (L.hands === "eyes" && !S.faked) HA.text(g, "👀", defX, L.y - 118, 16, C.ink);
     }
 
     // you, from behind, holding the ball
@@ -198,13 +239,52 @@
       "Thumbs-down check: after each chest pass, look at your hands. Thumbs should point down, palms out.",
       "Monkey in the middle: play with two friends. The middle player holds hands high or low; you pick the pass that beats them.",
     ],
-    start() {
+    levels: [
+      {},
+      {
+        levelIntro: "The pass fake. Some defenders watch your EYES and jump into the lane. Fake a pass first to move them, then make the real pass.",
+        cues: [
+          { k: "🎭", b: "Sell the fake", s: "Show the ball like you're really passing: step and push, but keep hold of it." },
+          { k: "👀", b: "Look away", s: "Good passers don't stare at their target. Look one way, pass the other." },
+          { k: "⚡", b: "Then pass quickly", s: "Once the defender jumps, the lane is open for a moment. Pass fast with a chest pass." },
+          { k: "⏱", b: "Faster decisions", s: "You get 4 seconds now instead of 5." },
+        ],
+        example: "It's like pretending to throw a ball for a dog. The dog runs off, and now you can toss it wherever you want. Defenders who read your eyes are the dog!",
+        howto: "How to play: when the red defender shows 👀 'reading your eyes', tap the open teammate, then tap Fake (key 4), then Chest. For other defenders, pick the pass as in Level 1.",
+        learned: ["Pass fakes to move a defender", "Not staring at your target", "Passing quickly once the lane opens"],
+        homework: [
+          "Mirror fakes: in front of a mirror, practice a pass fake: step, push, then pull the ball back to your chest. 15 times.",
+          "Look-away passes: play catch with a parent while looking at a different spot. Can you still hit their hands?",
+          "Fake-then-pass: with a friend in the middle, fake high, then bounce pass under. Then fake low, pass over.",
+        ],
+      },
+      {
+        levelIntro: "Read and react. The defense ROTATES: after you pick a teammate, he might get covered and a different player comes open. Only 3 seconds to decide.",
+        cues: [
+          { k: "🔄", b: "Check before you throw", s: "Defenses move. Take one last look as you start the pass. Is your teammate still open?" },
+          { k: "⚡", b: "Pass on time", s: "The faster you pass, the less time the defense has to rotate." },
+          { k: "🧭", b: "Know where everyone is", s: "Before you even catch the ball, peek to see where your teammates are." },
+          { k: "🤝", b: "Hit the target hand", s: "Throw to the hand your teammate shows, away from their defender." },
+        ],
+        example: "Like crossing a busy road: you look, decide, and look again before you step, because a car might have turned the corner. Passing is the same: look, decide, check, throw.",
+        howto: "How to play: everything from Level 2, with a 3-second clock. If the defense rotates, the toast tells you and you need to find the new open teammate quickly.",
+        learned: ["Re-checking the defense before passing", "Quick decisions under a time limit", "Knowing where teammates are before you catch"],
+        homework: [
+          "Call-out passing: a parent shouts a name or color just before you pass. Pass to whoever was called.",
+          "Pre-catch peek: in your next practice, look over your shoulder before every catch.",
+          "3-second rule: in pickup games, try to pass, shoot or drive within 3 seconds of catching.",
+        ],
+      },
+    ],
+    start(level) {
+      LVL = LV[level || 1];
       Object.assign(S, { rep: 0, good: 0, misses: 0, wrongLook: 0, over: false, clock: 0, target: null });
+      const fakeBtn = LVL.fake ? [{ id: "fake", label: "Fake", sub: "key 4", keys: ["4", "f"], down: fakePass }] : [];
       S.btn = HA.setControls([
         { id: "chest", label: "Chest", sub: "key 1", keys: ["1"], down: () => throwPass("chest") },
         { id: "bounce", label: "Bounce", sub: "key 2", keys: ["2"], down: () => throwPass("bounce") },
         { id: "overhead", label: "Overhead", sub: "key 3", keys: ["3"], down: () => throwPass("overhead") },
-      ], 3, "Tap a teammate (or ← ↑ →), then pick a pass (1, 2, 3)");
+      ].concat(fakeBtn), LVL.fake ? 4 : 3, "Tap a teammate (or ← ↑ →), then pick a pass (1, 2, 3" + (LVL.fake ? ", 4 = fake" : "") + ")");
       HA.$("hud-score").textContent = "0 ✓";
       newRep();
     },
