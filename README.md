@@ -20,7 +20,18 @@ Each drill gives 0–3 stars. Your total stars raise your rank: Rookie → Start
 There's no build step. It's plain HTML, CSS and JavaScript.
 
 - **On a laptop:** open `index.html` in a browser.
-- **On a phone:** host it with GitHub Pages (repo **Settings → Pages → Deploy from a branch**, pick the branch and `/ (root)`), then open the link on the phone. Use "Add to Home Screen" to make it feel like an app.
+- **On a phone:** open **https://harijaiswal29.github.io/TeachBasketball2Ayansh/** once GitHub Pages is turned on (see below). Then add it to the home screen so it opens full-screen like an app:
+  - iPhone/iPad (Safari): Share button → **Add to Home Screen**
+  - Android (Chrome): ⋮ menu → **Add to Home screen** (or **Install app**)
+
+### Turning on GitHub Pages (one time)
+
+1. Open https://github.com/harijaiswal29/TeachBasketball2Ayansh/settings/pages
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Under **Branch**, pick `claude/relaxed-clarke-jub5v7` and `/ (root)`, then **Save**.
+4. Wait 1–2 minutes. The page shows "Your site is live at …".
+
+Every push to that branch updates the site automatically.
 
 Keyboard controls are shown under each drill on laptops.
 
