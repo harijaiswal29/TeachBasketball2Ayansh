@@ -324,5 +324,6 @@
     update, draw,
     onPointerDown(p) { setSide(p.x < HA.W / 2 ? -1 : 1); },
   };
+  drill._v = { S, get L() { return L; }, LEN }; // read by the 3D view
   HA.register(drill);
 })();

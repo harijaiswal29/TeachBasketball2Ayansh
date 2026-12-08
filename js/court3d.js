@@ -150,49 +150,137 @@
     });
   }
 
-  /* ---------- a simple athletic figure built from capsules ---------- */
+  /* ---------- an athletic figure with real joints (hips, knees, shoulders, elbows) ----------
+     Faces +z by default. The player's RIGHT side is -x (like a person looking toward +z). */
   function makePlayer(o) {
     o = o || {};
     const H = o.height || 1.8, s = H / 1.8;
     const skin = new T.MeshStandardMaterial({ color: o.skin || 0x9b6142, roughness: 0.6 });
-    const jersey = new T.MeshStandardMaterial({ map: jerseyTexture(o.jersey || "#c8262c", o.num || 23), roughness: 0.75 });
+    const jersey = new T.MeshStandardMaterial({ map: jerseyTexture(o.jersey || "#c8262c", o.num == null ? 23 : o.num), roughness: 0.75 });
     const shorts = new T.MeshStandardMaterial({ color: o.shorts || 0xb01e24, roughness: 0.8 });
-    const shoe = new T.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.5 });
+    const shoe = new T.MeshStandardMaterial({ color: o.shoe || 0xf4f4f4, roughness: 0.5 });
+    const sock = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
     const hair = new T.MeshStandardMaterial({ color: 0x1b120c, roughness: 0.9 });
+    const dark = new T.MeshBasicMaterial({ color: 0x111111 });
     const g = new T.Group();
-    const add = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; };
-    const legs = [];
-    [-1, 1].forEach((side) => {
-      const hip = new T.Group(); hip.position.set(0.11 * s * side, 0.92 * s, 0); g.add(hip);
-      add(new T.CapsuleGeometry(0.075 * s, 0.68 * s, 4, 10), skin, 0, -0.44 * s, 0, hip);
-      add(new T.BoxGeometry(0.12 * s, 0.09 * s, 0.28 * s), shoe, 0, -0.86 * s, 0.05 * s, hip);
-      legs.push(hip);
+    const add = (geo, mat, x, y, z, parent) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+    const SEG = 0.44 * s, FOOT = 0.06 * s, ARM1 = 0.3 * s, ARM2 = 0.3 * s;
+
+    // pelvis: everything above the hips hangs from here
+    const pelvis = new T.Group(); g.add(pelvis);
+    const upper = new T.Group(); pelvis.add(upper); // bends forward/sideways at the waist
+    add(new T.CylinderGeometry(0.19 * s, 0.21 * s, 0.3 * s, 16), shorts, 0, -0.02 * s, 0, pelvis);
+    const torso = add(new T.CapsuleGeometry(0.17 * s, 0.32 * s, 6, 16), jersey, 0, 0.32 * s, 0, upper);
+    torso.scale.set(1.15, 1, 0.72);
+    add(new T.CylinderGeometry(0.05 * s, 0.06 * s, 0.1 * s, 10), skin, 0, 0.61 * s, 0, upper);
+    const head = add(new T.SphereGeometry(0.11 * s, 20, 16), skin, 0, 0.75 * s, 0, upper);
+    head.scale.set(0.92, 1.05, 1);
+    add(new T.SphereGeometry(0.106 * s, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), hair, 0, 0.765 * s, -0.005 * s, upper);
+    [-1, 1].forEach((sd) => {
+      add(new T.SphereGeometry(0.012 * s, 8, 6), dark, sd * 0.036 * s, 0.765 * s, 0.098 * s, upper); // eyes
+      add(new T.SphereGeometry(0.022 * s, 8, 6), skin, sd * 0.1 * s, 0.75 * s, 0, upper); // ears
     });
-    add(new T.CylinderGeometry(0.2 * s, 0.22 * s, 0.3 * s, 16), shorts, 0, 0.88 * s, 0);
-    const torso = add(new T.CapsuleGeometry(0.18 * s, 0.34 * s, 6, 16), jersey, 0, 1.24 * s, 0);
-    torso.scale.set(1.15, 1, 0.75);
-    add(new T.CylinderGeometry(0.05 * s, 0.06 * s, 0.1 * s, 10), skin, 0, 1.53 * s, 0);
-    const head = add(new T.SphereGeometry(0.11 * s, 20, 16), skin, 0, 1.66 * s, 0);
-    add(new T.SphereGeometry(0.113 * s, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), hair, 0, 1.67 * s, 0);
-    const arms = [];
-    [-1, 1].forEach((side) => {
-      const sh = new T.Group(); sh.position.set(0.27 * s * side, 1.45 * s, 0); g.add(sh);
-      add(new T.CapsuleGeometry(0.05 * s, 0.56 * s, 4, 10), skin, 0, -0.32 * s, 0, sh);
-      add(new T.SphereGeometry(0.055 * s, 10, 8), skin, 0, -0.66 * s, 0, sh);
-      arms.push(sh);
+
+    function limb(parent, x, y, len1, len2, mat1, mat2, r1, r2, endGeo, endMat, endPos) {
+      const j1 = new T.Group(); j1.position.set(x, y, 0); parent.add(j1);
+      add(new T.CapsuleGeometry(r1, len1 - r1 * 2, 4, 10), mat1, 0, -len1 / 2, 0, j1);
+      const j2 = new T.Group(); j2.position.set(0, -len1, 0); j1.add(j2);
+      add(new T.CapsuleGeometry(r2, len2 - r2 * 2, 4, 10), mat2, 0, -len2 / 2, 0, j2);
+      const end = add(endGeo, endMat, endPos[0], endPos[1], endPos[2], j2);
+      return { j1, j2, end };
+    }
+    // legs: index 0 = right (-x), 1 = left (+x)
+    const legs = [-1, 1].map((sd) => {
+      const L = limb(pelvis, 0.1 * s * sd, -0.06 * s, SEG, SEG, skin, skin, 0.08 * s, 0.062 * s,
+        new T.BoxGeometry(0.11 * s, 0.085 * s, 0.27 * s), shoe, [0, -SEG - FOOT * 0.3, 0.05 * s]);
+      add(new T.CylinderGeometry(0.066 * s, 0.062 * s, 0.12 * s, 10), sock, 0, -SEG + 0.08 * s, 0, L.j2);
+      return L;
     });
-    return {
-      group: g, head, arms, legs, height: H,
-      // raise: 0 = arms down, 1 = straight up. spread: arms out to the sides
+    const arms = [-1, 1].map((sd) => {
+      const A = limb(upper, 0.25 * s * sd, 0.5 * s, ARM1, ARM2, jersey, skin, 0.055 * s, 0.045 * s,
+        new T.SphereGeometry(0.052 * s, 10, 8), skin, [0, -ARM2 - 0.03 * s, 0]);
+      A.side = sd;
+      return A;
+    });
+
+    const tmp = new T.Vector3();
+    const P = {
+      group: g, head, arms, legs, height: H, upper, pelvis,
+      // c: crouch 0..1, lean: forward bend (rad), tilt: sideways bend, jump: meters off the floor
+      // stride: running phase (rad, 0 = still), strideAmp, spread: feet apart (rad), knee: [right, left] knee lift 0..1
+      set(st) {
+        st = st || {};
+        const c = st.crouch || 0, a = c * 0.95;
+        const amp = st.strideAmp == null ? 0.55 : st.strideAmp;
+        const run = st.stride ? Math.sin(st.stride) * amp : 0;
+        const spread = st.spread || 0.06;
+        let hip = 0;
+        legs.forEach((L, i) => {
+          const sd = i ? 1 : -1;
+          const sw = (i ? -run : run);
+          let th = -a - Math.max(0, sw) * 0.9 + Math.max(0, -sw) * 0.5; // thigh forward is negative
+          let kn = 2 * a + Math.max(0, -sw) * 1.1 + Math.max(0, sw) * 0.3;
+          const lift = st.knee ? st.knee[i] || 0 : 0;
+          th -= lift * 1.5; kn += lift * 1.6;
+          L.j1.rotation.set(th, 0, sd * spread);
+          L.j2.rotation.set(kn, 0, 0);
+          const ext = Math.cos(spread) * (SEG * Math.cos(th) + SEG * Math.cos(th + kn)) + FOOT;
+          if (!lift) hip = Math.max(hip, ext);
+        });
+        if (!hip) hip = 2 * SEG + FOOT;
+        pelvis.position.y = hip + 0.06 * s + (st.jump || 0);
+        pelvis.position.x = 0;
+        upper.rotation.set((st.lean || 0) + c * 0.35, st.twist || 0, st.tilt || 0);
+        // arms default: relaxed at the sides, swinging when running
+        arms.forEach((A, i) => {
+          const sd = i ? 1 : -1, swing = st.stride ? -(i ? -run : run) * 0.9 : 0;
+          A.j1.rotation.set(-0.15 - swing - c * 0.3, 0, sd * 0.12);
+          A.j2.rotation.set(-0.35 - (st.stride ? 0.9 : 0), 0, 0);
+        });
+        if (st.armR) P.arm(0, st.armR);
+        if (st.armL) P.arm(1, st.armL);
+        g.updateMatrixWorld(true);
+      },
+      // set an arm by angles: p = raise forward (1.57 straight ahead, 3.1 straight up), r = out to the side, e = elbow bend
+      arm(i, a) {
+        const A = arms[i];
+        A.j1.rotation.set(-(a.p || 0), 0, A.side * (a.r || 0));
+        A.j2.rotation.set(-(a.e || 0), 0, 0);
+      },
+      // point a hand at a spot in the world (simple 2-bone reach)
+      reach(i, world) {
+        const A = arms[i];
+        upper.updateMatrixWorld(true);
+        const sh = A.j1.getWorldPosition(new T.Vector3());
+        const local = upper.worldToLocal(world.clone()).sub(A.j1.position);
+        const dist = local.length(), Lr = ARM1 + ARM2 + 0.04 * s;
+        const v = local.normalize();
+        const bend = dist < Lr ? 2 * Math.acos(Math.min(1, dist / Lr)) : 0;
+        const r = Math.asin(HA.clamp(v.x, -1, 1));
+        let p = Math.atan2(-v.z, -v.y);
+        p += bend / 2;
+        A.j1.rotation.set(p, 0, r);
+        A.j2.rotation.set(-bend, 0, 0);
+        void sh;
+      },
+      hand(i) { g.updateMatrixWorld(true); return arms[i].end.getWorldPosition(tmp.clone()); },
+      // old simple API (used by the shooting drill): raise 0..1 for each arm, spread to the sides
       pose(raiseL, raiseR, spread) {
-        arms[0].rotation.set(-Math.PI * 0.95 * raiseL, 0, -(spread || 0));
-        arms[1].rotation.set(-Math.PI * 0.95 * raiseR, 0, spread || 0);
+        P.set({});
+        P.arm(1, { p: Math.PI * 0.95 * raiseL, r: spread || 0 });
+        P.arm(0, { p: Math.PI * 0.95 * raiseR, r: spread || 0 });
       },
-      handTop() { // world position of the right hand (for contests)
-        const v = new T.Vector3(0, -0.66 * s, 0);
-        return arms[1].localToWorld(v);
-      },
+      handTop() { return P.hand(0); },
     };
+    P.set({});
+    return P;
+  }
+
+  /* text painted on a flat card lying on the floor (footprints, spots) */
+  function floorDecal(w, h, paint) {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: canvasTex(128, Math.round(128 * h / w), paint), transparent: true, roughness: 0.5, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004;
+    return m;
   }
 
   /* ---------- the hoop: stanchion, glass backboard, rim and a moving net ---------- */
@@ -341,15 +429,16 @@
     addStand(26, 0, -9, 0);
     addStand(30, -12, 5, Math.PI / 2);
     addStand(30, 12, 5, -Math.PI / 2);
+    addStand(26, 0, 18.5, Math.PI); // behind half court (seen in the defense drill)
     // courtside barrier boards (advertising-style)
     const boardTex = canvasTex(1024, 64, (g, w, h) => {
       g.fillStyle = "#1b1f3b"; g.fillRect(0, 0, w, h);
-      g.fillStyle = "#f26a1b"; g.font = "900 40px 'Arial Black', sans-serif"; g.textBaseline = "middle";
-      for (let x = 10; x < w; x += 340) g.fillText("PRACTICE · PLAY · REPEAT", x, h / 2);
+      g.fillStyle = "#f26a1b"; g.font = "900 34px 'Arial Black', sans-serif"; g.textBaseline = "middle";
+      for (let x = 20; x < w; x += 560) g.fillText("PRACTICE · PLAY · REPEAT", x, h / 2);
     });
     const barrier = new T.MeshStandardMaterial({ map: boardTex, roughness: 0.6 });
     const bar = (w, x, z, r) => { const m = new T.Mesh(new T.BoxGeometry(w, 0.9, 0.1), barrier); m.position.set(x, 0.45, z); m.rotation.y = r; scene.add(m); };
-    bar(20, 0, -5.4, 0); bar(20, -9.4, 5, Math.PI / 2); bar(20, 9.4, 5, -Math.PI / 2);
+    bar(20, 0, -5.4, 0); bar(20, -9.4, 5, Math.PI / 2); bar(20, 9.4, 5, -Math.PI / 2); bar(20, 0, 15.2, Math.PI);
 
     const hoop = makeHoop(scene);
     const board = makeScoreboard(scene);
@@ -361,9 +450,21 @@
     scene.add(ball);
 
     let cheer = 0;
+    const layers = [];
+    const proj = new T.Vector3();
     return {
-      T, K, renderer, scene, camera, hoop, board, ball, makePlayer,
+      T, K, renderer, scene, camera, hoop, board, ball, makePlayer, floorDecal,
       cheer() { cheer = 1; },
+      // each drill keeps its own players and props in a layer; only the active drill's layer is shown
+      layer() { const g = new T.Group(); scene.add(g); layers.push(g); return g; },
+      only(g) { layers.forEach((l) => (l.visible = l === g)); },
+      // size the 3D canvas to match the 2D overlay canvas
+      fit() { const r = HA.canvas.getBoundingClientRect(); this.resize(Math.round(r.width), Math.round(r.height)); },
+      // where a 3D point shows up on the 2D overlay (logical 360x480 coordinates)
+      toScreen(v) {
+        proj.copy(v).project(camera);
+        return { x: (proj.x + 1) / 2 * HA.W, y: (1 - proj.y) / 2 * HA.H, behind: proj.z > 1 };
+      },
       resize(w, h) {
         if (!w || !h) return;
         const cur = renderer.getSize(new T.Vector2());
@@ -382,7 +483,56 @@
     };
   }
 
-  HA.arena3d = { K, createArena, makePlayer };
+  let shared = null;
+  HA.arena3d = {
+    K, createArena, makePlayer, floorDecal,
+    // one arena (one WebGL context) shared by every 3D drill
+    get() {
+      if (shared) return shared;
+      try { shared = createArena(document.getElementById("court3d"), (document.getElementById("player-name") || {}).textContent || ""); }
+      catch (e) { shared = null; }
+      return shared;
+    },
+  };
+  // Give an existing (2D) drill a 3D view. The drill keeps its rules, buttons and lessons;
+  // the view only changes what you see. Falls back to the 2D drawing if 3D can't start.
+  HA.make3D = (id, view) => {
+    if (!HA.webgl) return;
+    const d = HA.drills.find((x) => x.id === id);
+    if (!d || !d._v) return;
+    const draw2d = d.draw, start2d = d.start, down2d = d.onPointerDown;
+    let A = null, layer = null, ok = false, last = 0;
+    d.is3D = true;
+    d.start = function (level) {
+      start2d.call(d, level);
+      A = HA.arena3d.get(); ok = !!A;
+      if (!ok) { document.body.classList.remove("mode-3d"); return; }
+      if (!layer) { layer = A.layer(); view.build(A, layer, d._v); }
+      A.only(layer); A.ball.visible = true;
+      A.camera.fov = 52; A.camera.updateProjectionMatrix();
+      if (view.start) view.start(A, d._v, level);
+      last = performance.now();
+    };
+    d.draw = function (g) {
+      if (!ok) return draw2d.call(d, g);
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+      A.fit();
+      view.draw(A, d._v, dt, g);
+    };
+    if (view.pointer) d.onPointerDown = (p) => (ok ? view.pointer(A, d._v, p) : down2d && down2d.call(d, p));
+  };
+  // a label with a dark pill behind it, readable on top of the 3D scene
+  HA.tag = (g, str, x, y, size, color, bg) => {
+    size = size || 13;
+    g.font = `900 ${size}px Nunito, sans-serif`;
+    const w = g.measureText(str).width + size * 1.1, h = size * 1.75;
+    g.fillStyle = bg || "rgba(10,12,26,.72)";
+    g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill();
+    HA.text(g, str, x, y + 1, size, color || HA.colors.paper);
+  };
+  const ease = (k) => k * k * (3 - 2 * k);
+  HA.ease = ease;
+
   HA.webgl = (() => {
     try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); }
     catch (e) { return false; }

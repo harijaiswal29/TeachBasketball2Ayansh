@@ -75,15 +75,20 @@
   };
 
   /* ---------- setup ---------- */
+  let layer = null;
   function ensureArena() {
-    if (A) return true;
-    try {
-      A = HA.arena3d.createArena(HA.$("court3d"), HA.$("player-name").textContent);
-    } catch (e) { A = null; return false; }
-    defender = A.makePlayer({ jersey: "#c8262c", num: 23, height: 1.85, skin: 0x7a4a30 });
-    defender.group.visible = false; A.scene.add(defender.group);
-    const skin = new T.MeshStandardMaterial({ color: 0xb9774f, roughness: 0.6 });
-    hands = [0, 1].map(() => { const m = new T.Mesh(new T.SphereGeometry(0.05, 14, 10), skin); m.scale.set(0.9, 0.55, 1.5); A.scene.add(m); return m; });
+    if (!A) A = HA.arena3d.get();
+    if (!A) return false;
+    if (!layer) {
+      layer = A.layer();
+      defender = A.makePlayer({ jersey: "#c8262c", num: 23, height: 1.85, skin: 0x7a4a30 });
+      defender.group.visible = false; layer.add(defender.group);
+      const skin = new T.MeshStandardMaterial({ color: 0xb9774f, roughness: 0.6 });
+      hands = [0, 1].map(() => { const m = new T.Mesh(new T.SphereGeometry(0.05, 14, 10), skin); m.scale.set(0.9, 0.55, 1.5); layer.add(m); return m; });
+    }
+    A.only(layer);
+    A.ball.visible = true;
+    A.camera.fov = 52; A.camera.updateProjectionMatrix();
     return true;
   }
 
@@ -309,8 +314,7 @@
   /* ---------- drawing: 3D scene + 2D HUD on top ---------- */
   function draw(g) {
     if (!A || !S.pos) return;
-    const rect = HA.canvas.getBoundingClientRect();
-    A.resize(Math.round(rect.width), Math.round(rect.height));
+    A.fit();
     const jumpH = S.jump > 0 ? Math.sin((S.jump / 0.55) * Math.PI) * 0.16 : 0;
     const eye = EYE - S.crouch * 0.18 + jumpH;
     A.camera.position.set(S.pos.x - S.fwd.x * 0.05, eye, S.pos.z - S.fwd.z * 0.05);

@@ -280,5 +280,6 @@
     },
     update, draw,
   };
+  drill._v = { S, get L() { return L; }, SEQ, label, sideSign, RIM }; // read by the 3D view
   HA.register(drill);
 })();

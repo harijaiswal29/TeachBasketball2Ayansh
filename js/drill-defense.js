@@ -286,5 +286,6 @@
       S.drag = null; S.downY = null;
     },
   };
+  drill._v = { S, get L() { return L; }, LEN, MINX, MAXX }; // read by the 3D view
   HA.register(drill);
 })();
