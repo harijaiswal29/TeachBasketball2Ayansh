@@ -89,6 +89,7 @@
     </div>
     <div class="stage" id="stage">
       <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="court3d" aria-hidden="true"></canvas>
         <canvas id="court" width="360" height="480" aria-label="Basketball court"></canvas>
         <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
       </div>
@@ -138,7 +139,10 @@
 </div>
 
 <script src="js/core.js"></script>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/court3d.js"></script>
 <script src="js/drill-shooting.js"></script>
+<script src="js/drill-shooting3d.js"></script>
 <script src="js/drill-dribble.js"></script>
 <script src="js/drill-layup.js"></script>
 <script src="js/drill-defense.js"></script>

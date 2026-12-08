@@ -287,6 +287,15 @@ canvas#court {
   user-select: none;
   -webkit-user-select: none;
 }
+canvas#court3d {
+  display: none;
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.mode-3d canvas#court3d { display: block; }
+.mode-3d canvas#court { position: relative; background: transparent; }
 .toast {
   position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
   width: calc(100% - 24px);

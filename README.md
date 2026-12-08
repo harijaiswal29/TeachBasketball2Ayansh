@@ -8,12 +8,16 @@ Every drill has three levels: **Rookie**, **Pro** and **All-Star**. Each level t
 
 | Drill | Level 1 · Rookie | Level 2 · Pro | Level 3 · All-Star |
 |---|---|---|---|
-| Shooting Form | B.E.E.F. form and a 45°–60° arc (drag back and release) | A defender closes out: quick release and shooting over the hand, 6-second shot clock | Clutch time: game mix with more threes, 4-second clock, fewer aim dots |
+| Shooting Form (3D) | B.E.E.F. form on a real-size 3D court: pull down to bend your knees, stop in the green power zone | A defender closes out and jumps to contest: quick release beats the block, 6-second shot clock | Clutch time: corner threes and a game winner, 4-second clock, no green zone |
 | Dribble Master | Crossover away from a reach-in, arm bar, eyes up (call Coach's fingers) | Traps: two defenders, so use a retreat dribble | Double crossovers, faster reach-ins, quicker eyes-up calls |
 | Layup Steps | Right side R-L-UP, left side L-R-UP | Power layup on middle drives: jump stop, two hands | Game speed: all layups mixed, side not announced, no hints |
 | Lockdown Defense | Stance, slides, watch the belly button, hand up on shots | Poke steals only when the ball is loose (otherwise it's a reach-in foul) | Change-of-direction drives, faster attacker, no helper marker |
 | Smart Passing | Find the open teammate; chest, bounce or overhead pass | Pass fake when the defender reads your eyes | The defense rotates: re-check before you throw, 3-second decisions |
 | Coach's Quiz | Rules: travel, double dribble, 3 seconds, triple threat, pivoting | Advanced IQ: pick and roll, give and go, backdoor cuts, help defense, and-ones | — |
+
+### Realistic 3D shooting
+
+Shooting Form plays in first person on a regulation court built with [three.js](https://threejs.org/). The rim is 10 ft (3.05 m) high and the distances are real: free throw 15 ft, three-point line 6.75 m. The ball follows real physics: gravity, bounces off the rim and glass, and a net that moves when the ball goes through. A miss tells you why (short, long, left, right or blocked), so every shot teaches something. On devices without 3D graphics (no WebGL), the game uses the original 2D shooting drill instead.
 
 Stars raise your rank: Rookie → Starter → Captain → All-Star → MVP → Hall of Famer. Progress is saved in the browser.
 
@@ -43,5 +47,7 @@ Keyboard controls are shown under each drill on laptops.
 - `css/style.css`: styles
 - `js/core.js`: game loop, canvas, input, sound, saving, drawing helpers
 - `js/drill-*.js`: one file per drill
+- `js/court3d.js`: the 3D arena (court, hoop, net, crowd, lights) and `js/drill-shooting3d.js`: the 3D shooting drill
+- `js/vendor/three.min.js`: three.js r149 (MIT license, see `js/vendor/THREE-LICENSE.txt`)
 - `js/quiz.js`: quiz questions
 - `js/main.js`: menus, lessons, results and ranks

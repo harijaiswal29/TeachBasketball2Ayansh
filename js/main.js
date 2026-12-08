@@ -134,6 +134,7 @@
     HA.hideToast();
     HA.pops = [];
     HA.current = d;
+    document.body.classList.toggle("mode-3d", !!d.is3D);
     HA.show("play");
     d.start(level);
     HA.paused = false;
