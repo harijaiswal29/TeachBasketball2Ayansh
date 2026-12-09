@@ -104,7 +104,7 @@
     else { const tgt = S.target != null ? catchPoint(S.target) : v3(0, 1.2, 4); me.reach(0, tgt); me.reach(1, tgt); }
 
     // camera behind you, high enough to see all three teammates
-    const camWant = v3(0, 3.4, ME.z + 3.7), lookWant = v3(0, 0.75, 4.9);
+    const camWant = v3(0, 5.0, ME.z + 3.5), lookWant = v3(0, 0.55, 4.7);
     if (!st.cam) { st.cam = camWant.clone(); st.look = lookWant.clone(); }
     st.cam.lerp(camWant, Math.min(1, dt * 5)); st.look.lerp(lookWant, Math.min(1, dt * 5));
     A.camera.position.copy(st.cam); A.camera.lookAt(st.look);
@@ -121,25 +121,61 @@
         const hp = A.toScreen(m.hand(1));
         g.strokeStyle = C.warn; g.lineWidth = 3;
         g.beginPath(); g.arc(hp.x, hp.y, 9 + Math.sin(S.clock * 8) * 2, 0, Math.PI * 2); g.stroke();
-        HA.tag(g, "OPEN!", head.x, head.y - 24, 11, C.warn);
-      }
-      if (S.target === i && S.state === "pick") {
-        const a = A.toScreen(me.group.position.clone().setY(1.2)), b = A.toScreen(SPOTS[i].clone().setY(1.2));
-        g.strokeStyle = C.good; g.lineWidth = 3; g.setLineDash([6, 6]);
-        g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+        HA.tag(g, "OPEN!", HA.clamp(head.x, 36, W - 36), head.y - 24, 11, C.warn);
       }
     });
+    if (S.state === "pick" && S.target != null) targets(A, V, g);
     if (S.state === "pick" || S.state === "look") {
       const feet = A.toScreen(help.group.position.clone()), top = A.toScreen(help.group.position.clone().setY(2.3));
       const lbl = Ln.hands === "eyes" ? (S.faked ? "fooled!" : "👀 reading your eyes") : high ? "hands HIGH" : (S.answer === "chest" ? "not in the lane" : "hands LOW");
       HA.tag(g, lbl, feet.x, feet.y + 14, 11, high || Ln.hands === "eyes" ? C.warn : C.paper);
       void top;
     }
-    const prompt = S.state === "look" ? "1. Tap the OPEN teammate" : S.state === "pick" ? "2. Pick the right pass" : "";
+    const prompt = S.state === "look" ? "1. Tap the OPEN teammate" : S.state === "pick" ? "2. Drag the ball where the pass should go" : "";
     if (prompt) HA.tag(g, prompt, W / 2, 24, 14, C.paper);
   }
 
+  // the three places a pass can go: over the hands, to the chest, or off the floor
+  function marks(A, V) {
+    const i = V.S.target, me0 = v3(0, 1.15, ME.z - 0.38);
+    return [
+      { type: "overhead", icon: "⬆", name: "OVER the hands", p: A.toScreen(SPOTS[i].clone().setY(2.6)) },
+      { type: "chest", icon: "●", name: "CHEST", p: A.toScreen(catchPoint(i)) },
+      { type: "bounce", icon: "⬇", name: "BOUNCE here", p: A.toScreen(me0.clone().lerp(SPOTS[i], 2 / 3).setY(0.02)) },
+    ];
+  }
+  function nearest(A, V, x, y, max) {
+    let best = null, bd = max;
+    marks(A, V).forEach((m) => { const d = Math.hypot(x - m.p.x, y - m.p.y); if (d < bd) { bd = d; best = m; } });
+    return best;
+  }
+  const ballScreen = (A) => A.toScreen(v3(0, 1.15, ME.z - 0.38));
+
+  function targets(A, V, g) {
+    const S = V.S, dr = st.drag, hot = dr && dr.moved ? nearest(A, V, dr.x, dr.y, 70) : null;
+    marks(A, V).forEach((m) => {
+      const on = hot && hot.type === m.type;
+      g.fillStyle = on ? C.good : "rgba(10,12,26,.6)";
+      g.strokeStyle = on ? "#fff" : C.warn; g.lineWidth = 3;
+      g.beginPath(); g.arc(m.p.x, m.p.y, on ? 19 : 15, 0, Math.PI * 2); g.fill(); g.stroke();
+      HA.text(g, m.icon, m.p.x, m.p.y + 1, 13, on ? C.ink : C.warn);
+      HA.tag(g, m.name, HA.clamp(m.p.x, 58, HA.W - 58), m.p.y + (m.type === "overhead" ? -28 : 28), 10, on ? C.good : C.paper);
+    });
+    const b = ballScreen(A);
+    if (dr && dr.moved) {
+      g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 3; g.setLineDash([5, 7]);
+      g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(dr.x, dr.y); g.stroke(); g.setLineDash([]);
+      HA.drawBall(g, dr.x, dr.y, 11, 0);
+    } else {
+      if (S.rep === 0) { const m = marks(A, V).find((q) => q.type === S.answer); HA.fingerHint(g, b.x, b.y, m.p.x, m.p.y, S.t); }
+      if (V.L.fake && S.needFake && !S.faked) HA.tag(g, "Tap the ball to FAKE first", b.x, b.y - 40, 11, C.warn);
+    }
+  }
+
+  // touch: tap the open teammate, then drag the ball to a target (or tap a target); tap the ball to pass-fake
   function pointer(A, V, p) {
+    const S = V.S;
+    if (S.state === "pick") { st.drag = { x0: p.x, y0: p.y, x: p.x, y: p.y, moved: false }; return; }
     let best = -1, bd = 1e9;
     SPOTS.forEach((sp, i) => {
       const a = A.toScreen(sp.clone().setY(1.1));
@@ -148,10 +184,36 @@
     });
     if (best >= 0 && bd < 70) V.chooseMate(best);
   }
+  function move(A, V, p) {
+    const dr = st.drag; if (!dr) return;
+    dr.x = p.x; dr.y = p.y;
+    if (Math.hypot(p.x - dr.x0, p.y - dr.y0) > 15) dr.moved = true;
+  }
+  function up(A, V, p) {
+    const dr = st.drag; st.drag = null;
+    if (!dr || V.S.state !== "pick") return;
+    if (!dr.moved) {
+      const b = ballScreen(A);
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 40) return V.fakePass(); // a tap on the ball = pump fake
+      const m = nearest(A, V, p.x, p.y, 34);
+      if (m) V.throwPass(m.type);
+      return;
+    }
+    const m = nearest(A, V, p.x, p.y, 70);
+    if (m) V.throwPass(m.type);
+    else HA.toast("Drop the ball on a target: over the hands, chest, or the bounce spot.", "", 1600);
+  }
 
   HA.make3D("passing", {
     build,
     start(A) { st.cam = null; st.helpPos = null; A.camera.fov = 64; A.camera.updateProjectionMatrix(); },
-    draw, pointer,
+    draw, pointer, move, up,
+    toastPos: "top", // keep messages away from the ball you drag
+    hint: "Tap the open teammate, then drag the ball to the target: over, chest or bounce (keys: ← ↑ → then 1 2 3)",
+    howto: [
+      "How to play: first tap the teammate with a hand up (that's where your eyes go). Then drag the ball to where the pass should go: straight to his CHEST, OVER the defender's hands, or to the BOUNCE spot on the floor. Read the defender's hands to choose.",
+      "How to play: when the red defender shows 👀 'reading your eyes', tap the ball to pass-fake first. He jumps, the lane opens, then drag the ball for a chest pass.",
+      "How to play: everything from Level 2, with a 3-second clock. If the defense rotates, find the NEW open teammate quickly and tap him before you pass.",
+    ],
   });
 })();

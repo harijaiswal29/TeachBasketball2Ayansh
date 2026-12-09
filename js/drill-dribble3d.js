@@ -91,6 +91,7 @@
     // coach: arm up while showing fingers
     coach.set({ armR: S.call ? { p: 2.6, r: 0.25, e: 0.2 } : { p: 0.2, r: 0.1, e: 1.6 }, armL: { p: 0.2, r: 0.1, e: 1.6 } });
 
+    if (st.swipe > 0) st.swipe = Math.max(0, st.swipe - dt * 2.5);
     A.render(dt, null);
     hud(A, V, g, back, low, ballSide);
   }
@@ -124,13 +125,38 @@
     if (back > 0.2) HA.tag(g, "RETREAT", W / 2, 330, 13, C.warn);
     if (low) HA.tag(g, "Defender close: dribble LOW", W / 2, 22, 12, C.warn);
     else if (S.time < 3.5) HA.tag(g, "Keep the ball AWAY from the red hand", W / 2, 22, 12);
+    // first seconds: show the crossover swipe
+    if (S.time < 5) HA.fingerHint(g, 250, 300, 110, 300, S.time, "Swipe to cross the ball over");
+    else if (V.L.retreat && S.time < 8 && !st.toldBack) HA.fingerHint(g, 180, 250, 180, 330, S.time, "Swipe DOWN = retreat");
+    if (st.swipe > 0) { g.globalAlpha = st.swipe; HA.display(g, st.swipeTxt, W / 2, 200, 30, C.warn); g.globalAlpha = 1; }
     HA.tag(g, ballSide === -1 ? "◀ Left hand" : "Right hand ▶", W / 2 + ballSide * 92, 458, 12, C.paper);
     if (S.flash > 0) { g.fillStyle = `rgba(229,72,77,${S.flash})`; g.fillRect(0, 0, W, HA.H); }
   }
 
+  // touch: swipe the way you want the ball to go (crossover), swipe down to pull it back (retreat)
+  let gst = null;
+  function pointer(A, V, p) { gst = { x: p.x, y: p.y, done: false }; }
+  function move(A, V, p) {
+    if (!gst || gst.done) return;
+    const dx = p.x - gst.x, dy = p.y - gst.y;
+    if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) { const s = dx > 0 ? 1 : -1; if (s !== V.S.side) { V.setSide(s); cue(s > 0 ? "▶ CROSS" : "CROSS ◀"); } gst.done = true; }
+    else if (dy > 30 && dy > Math.abs(dx) && V.L.retreat) { V.retreat(); cue("▼ RETREAT"); st.toldBack = true; gst.done = true; }
+  }
+  function up(A, V, p) {
+    if (gst && !gst.done) { const s = p.x < HA.W / 2 ? -1 : 1; if (s !== V.S.side) { V.setSide(s); cue(s > 0 ? "▶ CROSS" : "CROSS ◀"); } }
+    gst = null;
+  }
+  function cue(t) { st.swipe = 1; st.swipeTxt = t; }
+
   HA.make3D("dribble", {
     build,
-    start() { st.cam = null; st.meZ = BASE_Z; },
-    draw,
+    start() { st.cam = null; st.meZ = BASE_Z; st.swipe = 0; st.toldBack = false; },
+    draw, pointer, move, up,
+    hint: "Swipe left / right to cross over" + " · swipe down to retreat · 1 2 3 for Coach's fingers (keys: ← → ↓ 1 2 3)",
+    howto: [
+      "How to play: you dribble automatically. When a red defender hand reaches for the ball, SWIPE the other way to cross the ball over to your other hand (or tap that side). After 10 seconds Coach holds up fingers: look up and tap 1, 2 or 3.",
+      "How to play: swipe left / right for single reach-ins. When TWO red hands trap you, swipe DOWN to pull the ball back with a retreat dribble. Coach's finger calls start earlier.",
+      "How to play: everything from Level 2, but faster. After a reach-in, watch for the defender coming right back from the other side, and swipe it back (double crossover).",
+    ],
   });
 })();

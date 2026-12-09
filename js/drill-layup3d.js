@@ -10,7 +10,7 @@
   const X = (px) => (px - 180) * SC, Z = (py) => (py - 92) * SC;
   let A0, layer0, me, big, path = null;
   const prints = [];
-  const st = { pos: null, cam: null, look: null, stride: 0, rep: -1, made: false };
+  const st = { pos: null, cam: null, look: null, stride: 0, rep: -1, made: false, flash: { L: 0, R: 0 } };
 
   function build(A, layer) {
     A0 = A; layer0 = layer;
@@ -122,6 +122,7 @@
     if (!st.cam) { st.cam = camWant.clone(); st.look = lookWant.clone(); }
     st.cam.lerp(camWant, Math.min(1, dt * 4)); st.look.lerp(lookWant, Math.min(1, dt * 4));
     A.camera.position.copy(st.cam); A.camera.lookAt(st.look);
+    if (st.flash) { st.flash.L = Math.max(0, st.flash.L - dt); st.flash.R = Math.max(0, st.flash.R - dt); }
     A.render(dt, inNet);
     hud(A, V, g, sgn);
   }
@@ -145,11 +146,75 @@
     }
     if (S.state === "run" && S.rep === 0) HA.tag(g, "Dribbling in... get ready for GO!", W / 2, 390, 12);
     if (S.state === "shot" && S.side !== "middle" && S.t < 0.7) HA.tag(g, (S.side === "right" ? "Left" : "Right") + " knee UP!", W / 2, 390, 12, C.warn);
+    // your thumbs are your feet: touch pads on each side, swipe up for the hand
+    if (S.state === "steps" || S.state === "run") pads(g, V);
   }
+
+  function pads(g, V) {
+    const S = V.S, W = HA.W, power = V.L.types.includes("middle");
+    const want = S.state === "steps" ? V.SEQ[S.side][S.step] : null;
+    const hint = S.rep < V.L.hints && want;
+    [["L", 58], ["R", W - 58]].forEach(([sd, x]) => {
+      const lit = st.flash[sd] > 0, next = hint && want.s === sd;
+      g.globalAlpha = lit ? 1 : 0.8;
+      g.fillStyle = lit ? (sd === "R" ? C.good : C.warn) : "rgba(10,12,26,.55)";
+      g.strokeStyle = next ? C.warn : "rgba(255,255,255,.55)"; g.lineWidth = next ? 3 : 2;
+      g.beginPath(); g.ellipse(x, 372, 26, 30, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      HA.text(g, sd === "L" ? "LEFT" : "RIGHT", x, 366, 11, lit ? C.ink : C.paper);
+      HA.text(g, "foot", x, 380, 10, lit ? C.ink : "#c9cde8", "center", 800);
+      HA.tag(g, "↑ " + (sd === "L" ? "left" : "right") + " hand", x, 318, 10, next && want.t === "hand" ? C.warn : C.paper);
+      g.globalAlpha = 1;
+    });
+    if (power) {
+      const next = hint && want.s === "B";
+      HA.tag(g, "both thumbs = jump stop", W / 2, 372, 10, next && want.t === "foot" ? C.warn : C.paper);
+      HA.tag(g, "↑ middle = POWER", W / 2, 318, 10, next && want.t === "hand" ? C.warn : C.paper);
+    }
+    if (hint && S.state === "steps") {
+      const x = want.s === "L" ? 58 : want.s === "R" ? W - 58 : W / 2;
+      if (want.t === "foot" && want.s === "B") { HA.fingerHint(g, 58, 372, 58, 372, S.t * 1.6); HA.fingerHint(g, W - 58, 372, W - 58, 372, S.t * 1.6); }
+      else if (want.t === "foot") HA.fingerHint(g, x, 372, x, 372, S.t * 1.6);
+      else HA.fingerHint(g, x, 372, x, 270, S.t);
+    }
+  }
+
+  // touch: tap left/right = that foot, both thumbs together = jump stop, swipe up = lay it up with that hand
+  const touches = {};
+  let pending = null;
+  function foot(V, sd) {
+    st.flash[sd === "B" ? "L" : sd] = 0.25; if (sd === "B") st.flash.R = 0.25;
+    V.input("foot", sd);
+  }
+  function pointer(A, V, p) { touches[p.id] = { x: p.x, y: p.y, done: false }; }
+  function move(A, V, p) {
+    const t = touches[p.id];
+    if (!t || t.done || t.y - p.y < 40) return;
+    t.done = true; // swiped up: the finish
+    const power = V.L.types.includes("middle");
+    const sd = power && t.x > HA.W / 3 && t.x < (HA.W * 2) / 3 ? "B" : t.x < HA.W / 2 ? "L" : "R";
+    V.input("hand", sd);
+  }
+  function up(A, V, p) {
+    const t = touches[p.id]; delete touches[p.id];
+    if (!t || t.done) return;
+    const sd = p.x < HA.W / 2 ? "L" : "R";
+    if (!V.L.types.includes("middle")) return foot(V, sd);
+    // wait a moment: if the other thumb lands too, it's a jump stop (both feet at once)
+    if (pending && pending.sd !== sd) { clearTimeout(pending.timer); pending = null; return foot(V, "B"); }
+    if (pending) { clearTimeout(pending.timer); foot(V, pending.sd); }
+    pending = { sd, timer: setTimeout(() => { const s2 = pending && pending.sd; pending = null; if (s2) foot(V, s2); }, 150) };
+  }
+
 
   HA.make3D("layup", {
     build,
-    start() { st.cam = null; st.pos = null; st.rep = -1; },
-    draw,
+    start() { st.cam = null; st.pos = null; st.rep = -1; st.flash = { L: 0, R: 0 }; },
+    draw, pointer, move, up,
+    hint: "Your thumbs are your feet: tap left / right, then swipe UP with the shooting hand (keys: A D, Q E)",
+    howto: [
+      "How to play: your thumbs are your feet! When you see GO!, tap the LEFT or RIGHT side of the court for each step, then swipe UP on the side of your shooting hand to lay it up. Right side: tap right, tap left, swipe up on the right. The first 3 reps show you where.",
+      "How to play: right, left AND middle drives. On a middle drive, tap BOTH thumbs at the same time for a jump stop, then swipe UP in the middle for a two-hand power layup.",
+      "How to play: 10 fast reps with all three layups and no hints. Watch where your player starts (left, right or middle) and let your thumbs do the footwork.",
+    ],
   });
 })();

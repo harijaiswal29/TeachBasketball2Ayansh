@@ -267,12 +267,12 @@
       Object.assign(S, { rep: 0, makes: 0, misses: 0, over: false, clock: 0 });
       const power = L.types.includes("middle");
       const btns = [
-        { label: "Left foot", sub: "key A", keys: ["a"], down: () => input("foot", "L") },
-        power && { label: "Jump stop", sub: "both feet · S", keys: ["s"], down: () => input("foot", "B") },
-        { label: "Right foot", sub: "key D", keys: ["d"], down: () => input("foot", "R") },
         { label: "Left hand UP", sub: "key Q", keys: ["q"], down: () => input("hand", "L") },
         power && { label: "Power UP", sub: "two hands · W", keys: ["w"], down: () => input("hand", "B") },
         { label: "Right hand UP", sub: "key E", keys: ["e"], down: () => input("hand", "R") },
+        { label: "Left foot", sub: "key A", keys: ["a"], down: () => input("foot", "L") },
+        power && { label: "Jump stop", sub: "both feet · S", keys: ["s"], down: () => input("foot", "B") },
+        { label: "Right foot", sub: "key D", keys: ["d"], down: () => input("foot", "R") },
       ].filter(Boolean);
       HA.setControls(btns, power ? 3 : 2, power ? "Keyboard: A S D for feet, Q W E for the finish" : "Keyboard: A / D for feet, Q / E for the shooting hand");
       HA.$("hud-score").textContent = "0 ✓";
@@ -280,6 +280,6 @@
     },
     update, draw,
   };
-  drill._v = { S, get L() { return L; }, SEQ, label, sideSign, RIM }; // read by the 3D view
+  drill._v = { S, get L() { return L; }, SEQ, label, sideSign, RIM, input }; // read by the 3D view
   HA.register(drill);
 })();

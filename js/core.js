@@ -106,7 +106,7 @@
 
   function toLogical(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * HA.W, y: ((e.clientY - r.top) / r.height) * HA.H };
+    return { x: ((e.clientX - r.left) / r.width) * HA.W, y: ((e.clientY - r.top) / r.height) * HA.H, id: e.pointerId };
   }
   canvas.addEventListener("pointerdown", (e) => {
     ac(); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }

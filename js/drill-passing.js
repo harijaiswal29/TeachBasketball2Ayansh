@@ -299,6 +299,6 @@
       if (k === "ArrowRight") chooseMate(2);
     },
   };
-  drill._v = { S, get L() { return LVL; }, MATES, ME, chooseMate }; // read by the 3D view
+  drill._v = { S, get L() { return LVL; }, MATES, ME, chooseMate, throwPass, fakePass }; // read by the 3D view
   HA.register(drill);
 })();

@@ -520,6 +520,36 @@
       view.draw(A, d._v, dt, g);
     };
     if (view.pointer) d.onPointerDown = (p) => (ok ? view.pointer(A, d._v, p) : down2d && down2d.call(d, p));
+    const move2d = d.onPointerMove, up2d = d.onPointerUp;
+    if (view.move) d.onPointerMove = (p) => (ok ? view.move(A, d._v, p) : move2d && move2d.call(d, p));
+    if (view.up) d.onPointerUp = (p) => (ok ? view.up(A, d._v, p) : up2d && up2d.call(d, p));
+    // touch-gesture instructions replace the button instructions in the lesson card
+    if (view.toastPos) d.toastPos = view.toastPos;
+    if (view.howto) {
+      d.howto = view.howto[0];
+      (d.levels || []).forEach((lv, i) => { if (i && view.howto[i]) lv.howto = view.howto[i]; });
+    }
+    if (view.hint) {
+      const s0 = d.start;
+      d.start = function (level) { s0.call(d, level); if (ok) HA.$("key-hint").textContent = view.hint; };
+    }
+  };
+
+  // an animated "ghost finger" that shows a touch gesture: from (x0,y0) to (x1,y1), looping
+  HA.fingerHint = (g, x0, y0, x1, y1, t, label) => {
+    const k = (t % 1.6) / 1.6, m = Math.min(1, k / 0.7);
+    const x = x0 + (x1 - x0) * HA.ease(m), y = y0 + (y1 - y0) * HA.ease(m);
+    g.save();
+    g.globalAlpha = 0.75 * (k < 0.85 ? 1 : (1 - k) / 0.15);
+    if (x0 !== x1 || y0 !== y1) {
+      g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 4; g.lineCap = "round"; g.setLineDash([2, 9]);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
+    }
+    g.fillStyle = "rgba(255,255,255,.9)";
+    g.beginPath(); g.arc(x, y, 13 - (m < 1 ? 0 : 3), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = HA.colors.warn; g.lineWidth = 3; g.stroke();
+    g.restore();
+    if (label) HA.tag(g, label, (x0 + x1) / 2, Math.max(y0, y1) + 30, 12, HA.colors.warn);
   };
   // a label with a dark pill behind it, readable on top of the 3D scene
   HA.tag = (g, str, x, y, size, color, bg) => {

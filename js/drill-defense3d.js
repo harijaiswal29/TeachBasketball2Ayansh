@@ -71,6 +71,7 @@
     A.camera.position.copy(st.cam); A.camera.lookAt(st.look);
     A.render(dt, null);
 
+    st.ball = ball.clone();
     hud(A, V, g, ball);
   }
 
@@ -101,12 +102,43 @@
     }
     HA.tag(g, gap < 24 ? "IN FRONT ✓" : gap < 55 ? "slide!" : "BEAT!", W / 2, 458, 12, gap < 24 ? C.good : gap < 55 ? C.warn : C.miss);
     if (S.time < 4) HA.tag(g, "Slide to stay in front of number 23", W / 2, 22, 13);
+    // show the gestures in the first seconds: drag = slide your feet, swipe up = hand up
+    if (S.time < 4) HA.fingerHint(g, 130, 400, 230, 400, S.time, "Drag left / right to slide");
+    else if (S.time < 7 && !st.usedHand) HA.fingerHint(g, 180, 420, 180, 330, S.time, "Swipe UP = hand up on a shot");
+    if (a && a.type === "loose" && S.looses <= 2) { const b = A.toScreen(ball); HA.fingerHint(g, b.x, b.y, b.x, b.y, a.t * 2); }
     if (S.flash > 0) { g.fillStyle = `rgba(229,72,77,${S.flash})`; g.fillRect(0, 0, W, HA.H); }
+  }
+
+  // touch: your finger moves your feet (drag anywhere, the player slides with it),
+  // a quick swipe UP throws your hand up, and tapping the ball pokes at it
+  let gst = null;
+  function pointer(A, V, p) {
+    gst = { x: p.x, y: p.y, dx0: V.S.dx, t: performance.now(), moved: false, up: false };
+  }
+  function move(A, V, p) {
+    if (!gst) return;
+    const ddx = p.x - gst.x, ddy = p.y - gst.y;
+    if (!gst.up && -ddy > 45 && -ddy > Math.abs(ddx) * 1.5 && performance.now() - gst.t < 450) { gst.up = true; st.usedHand = true; V.handUp(); return; }
+    if (Math.abs(ddx) > 6) gst.moved = true;
+    if (gst.moved && !gst.up) V.S.drag = HA.clamp(gst.dx0 + ddx * 1.5, V.MINX, V.MAXX);
+  }
+  function up(A, V, p) {
+    if (gst && !gst.moved && !gst.up && st.ball) {
+      const b = A.toScreen(st.ball);
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 46) V.poke(); // reached for the ball
+    }
+    V.S.drag = null; gst = null;
   }
 
   HA.make3D("defense", {
     build,
-    start() { st.cam = null; st.prevAx = 180; },
-    draw,
+    start() { st.cam = null; st.prevAx = 180; st.usedHand = false; },
+    draw, pointer, move, up,
+    hint: "Drag to slide your feet · swipe UP = hand up · tap the ball = poke (keys: ← → Space ↓)",
+    howto: [
+      "How to play: your finger is your feet. Drag left and right anywhere on the court to slide and stay in front of number 23's belly button. When he jumps to shoot, quickly swipe UP to throw your hand up.",
+      "How to play: slide and contest like Level 1. When he holds the ball out LOOSE, away from his body, tap the ball to poke it away. Tapping it when it's protected is a reach-in foul!",
+      "How to play: same moves as Level 2, but drives can change direction and he's faster. Keep your eyes on the belly button.",
+    ],
   });
 })();

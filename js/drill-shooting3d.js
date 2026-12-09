@@ -1,5 +1,6 @@
 /* Realistic 3D shooting: first-person view on a regulation court with real physics.
-   Pull DOWN to bend your knees (power), keep the pull straight (elbow in), release to shoot. */
+   Swipe UP toward the hoop like your real shooting motion: a longer swipe means more legs (power),
+   a straight swipe keeps your elbow in, and letting go releases the shot. */
 (function () {
   "use strict";
   if (!window.THREE || !HA.arena3d || !HA.webgl) return; // keeps the 2D drill as a fallback
@@ -7,7 +8,7 @@
   const K = HA.arena3d.K;
   const C = HA.colors;
   const G = 9.81, EYE = 1.45;
-  const VMIN = 5, VMAX = 10.5, PULL = 230; // pull length (logical px) for full power
+  const VMIN = 5, VMAX = 10.5, PULL = 230; // swipe length (logical px) for full power
   const R = K.BALL_R;
 
   const sp = (name, d, ang, pts) => ({ name, d, ang, pts });
@@ -149,7 +150,7 @@
 
   function pullAmount() {
     if (!S.down || !S.cur) return { p: 0, dx: 0 };
-    return { p: HA.clamp((S.cur.y - S.down.y) / PULL, 0, 1), dx: S.cur.x - S.down.x };
+    return { p: HA.clamp((S.down.y - S.cur.y) / PULL, 0, 1), dx: S.cur.x - S.down.x };
   }
 
   function launch() {
@@ -161,7 +162,7 @@
     const c = S.hasDef ? HA.clamp((1.6 - S.defD) / 0.6, 0, 1) : 0;
     const vRaw = VMIN + p * (VMAX - VMIN);
     let v = vRaw + (S.vIdeal - vRaw) * L.assist + (Math.random() - 0.5) * 0.8 * c;
-    let yaw = -dx * 0.0028 * (1 - L.assist) + (Math.random() - 0.5) * 0.1 * c;
+    let yaw = dx * 0.0028 * (1 - L.assist) + (Math.random() - 0.5) * 0.1 * c;
     // aim from the release point toward the rim center
     const D = Math.hypot(rel.x, rel.z), dir = { x: -rel.x / D, z: -rel.z / D }, rr = { x: -dir.z, z: dir.x };
     const hx = dir.x * Math.cos(yaw) + rr.x * Math.sin(yaw), hz = dir.z * Math.cos(yaw) + rr.z * Math.sin(yaw);
@@ -254,11 +255,11 @@
       const cr = S.cross;
       if (S.violation) why = "Shot clock! Be ready before the catch, then shoot in one smooth motion.";
       else if (S.blocked) why = S.aimT > L.close * 0.7 ? "Blocked! You waited too long. Shoot before the defender arrives." : "Blocked! Get your shot off quicker, from a high set point.";
-      else if (!cr) why = "Way short! Power comes from your LEGS. Pull further down to bend your knees more.";
+      else if (!cr) why = "Way short! Power comes from your LEGS. Swipe longer to bend your knees more.";
       else {
         const along = cr.x * -S.fwd.x + cr.z * -S.fwd.z; // + means past the rim (long)
         const side = cr.x * S.right.x + cr.z * S.right.z; // + means to the right
-        if (Math.abs(side) > 0.13) why = "Missed " + (side > 0 ? "RIGHT" : "LEFT") + ". Pull straight down: elbow in, under the ball.";
+        if (Math.abs(side) > 0.13) why = "Missed " + (side > 0 ? "RIGHT" : "LEFT") + ". Swipe straight up: elbow in, under the ball.";
         else if (along > 0.12) why = "Too long. A little less power. Watch your meter mark from that shot.";
         else if (along < -0.12) why = "Short. Bend your knees a bit more for more power.";
         else why = "In and out! So close. Same form, tiny adjustment.";
@@ -327,12 +328,12 @@
       // the ball sits at the bottom of your view, in your hands (placed relative to your eyes)
       A.camera.updateMatrixWorld();
       const { dx } = pullAmount();
-      const sway = HA.clamp(-dx / 600, -0.06, 0.06);
-      A.ball.position.copy(A.camera.localToWorld(v3(0.03 + sway, -0.27 - S.crouch * 0.03, -0.85)));
+      const sway = HA.clamp(dx / 600, -0.06, 0.06);
+      A.ball.position.copy(A.camera.localToWorld(v3(0.03 + sway, -0.27 + S.crouch * 0.1, -0.85)));
       hands.forEach((m, i) => {
         const side = i ? 1 : -1;
         m.visible = true;
-        m.position.copy(A.camera.localToWorld(v3(0.03 + sway + 0.125 * side, -0.32 - S.crouch * 0.03, -0.82)));
+        m.position.copy(A.camera.localToWorld(v3(0.03 + sway + 0.125 * side, -0.32 + S.crouch * 0.1, -0.82)));
         m.lookAt(A.camera.position);
       });
     } else {
@@ -374,9 +375,9 @@
     HA.text(g, "POWER", x + 8, top - 18, 9, C.paper);
     if (S.lastP != null) HA.text(g, "last", x - 18, top + h * (1 - S.lastP), 8, C.paper, "center", 800);
 
-    // straightness guide (level 1): your pull should go straight down
+    // straightness guide (level 1): your swipe should go straight up
     if (L.guide && S.state === "aim" && S.down) {
-      const off = HA.clamp(-dx, -60, 60);
+      const off = HA.clamp(dx, -60, 60);
       g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2;
       g.beginPath(); g.moveTo(W / 2 - 70, 452); g.lineTo(W / 2 + 70, 452); g.stroke();
       g.fillStyle = Math.abs(off) < 12 ? C.good : C.warn;
@@ -392,9 +393,9 @@
       HA.text(g, "SHOT CLOCK", 34, 102, 8, C.paper);
     }
     if (S.state === "aim" && !S.down && S.round === 0 && S.aimT < 6) {
-      g.fillStyle = "rgba(10,12,26,.65)"; g.beginPath(); g.roundRect(40, 300, 250, 56, 12); g.fill();
-      HA.text(g, "Pull DOWN to bend your knees", 165, 318, 14, C.paper);
-      HA.text(g, L.band ? "stop in the green zone, then let go" : "let go to shoot", 165, 340, 12, C.warn, "center", 800);
+      HA.fingerHint(g, 180, 400, 180, 400 - (S.pStar || 0.5) * PULL, S.aimT);
+      HA.tag(g, "Swipe UP from the ball toward the hoop", 165, 300, 13);
+      HA.tag(g, L.band ? "let go when the bar is in the green" : "longer swipe = more power", 165, 326, 12, C.warn);
     }
   }
 
@@ -413,18 +414,18 @@
     cues: [
       { k: "B", b: "Balance", s: "Feet shoulder-width apart, knees bent, shooting foot a little ahead." },
       { k: "E", b: "Eyes", s: "Lock your eyes on the front of the rim, not on the ball." },
-      { k: "E", b: "Elbow", s: "Elbow under the ball, pointing at the hoop. In the game: pull STRAIGHT down." },
+      { k: "E", b: "Elbow", s: "Elbow under the ball, pointing at the hoop. In the game: swipe STRAIGHT up." },
       { k: "F", b: "Follow through", s: "Snap your wrist so the ball spins backward, and hold it like a hand in a cookie jar." },
     ],
     example: "Shooting is like tossing a paper ball into a bin across the room. Each distance needs its own amount of push, and you only learn it by doing it again and again. That's muscle memory!",
-    howto: "How to play: you see the real hoop through your own eyes: 10 ft high, real distances. Pull DOWN anywhere to bend your knees, and stop when the power bar reaches the green zone. Keep the pull straight (elbow in), then let go. The white 'last' mark shows your last shot's power, so adjust from it.",
+    howto: "How to play: you see the real hoop through your own eyes: 10 ft high, real distances. Put your finger on the ball and swipe UP toward the hoop, just like your shooting motion. A longer swipe uses more legs (more power), so let go when the power bar is in the green zone. Swipe straight (elbow in) to shoot straight. The white 'last' mark shows your last shot's power, so adjust from it.",
     learned: (old && old.learned) || [],
     homework: (old && old.homework) || [],
     levels: [
       {},
       Object.assign({}, lvOld[1], {
         levelIntro: "A defender (number 23) runs at you and jumps to contest. 6-second shot clock. The closer he gets, the less accurate your shot, just like real basketball.",
-        howto: "How to play: same pull-and-release shot. Shoot BEFORE number 23 gets close: a quick release earns a bonus point, and if you wait too long he can block it.",
+        howto: "How to play: same swipe-up shot. Shoot BEFORE number 23 gets close: a quick release earns a bonus point, and if you wait too long he can block it.",
       }),
       Object.assign({}, lvOld[2], {
         levelIntro: "Clutch time: game spots including a corner three, a 4-second shot clock, less aiming help, and NO green zone. Trust your muscle memory.",
@@ -435,7 +436,7 @@
       if (!ensureArena()) { HA.toast("3D isn't available on this device.", "bad", 3000); return; }
       L = LV[level || 1];
       Object.assign(S, { round: 0, score: 0, makes: 0, shots: 0, swishes: 0, clock: 0, lastP: null, ballPos: null, spinAxis: null, dt: 0.016 });
-      HA.setControls([], 1, "Mouse or finger: pull down, keep it straight, release to shoot");
+      HA.setControls([], 1, "Swipe UP toward the hoop. Longer swipe = more power. Straight swipe = straight shot.");
       HA.$("hud-score").textContent = "0 pts";
       newShot();
       HA.toast(L.defender ? "Number 23 is coming. Shoot quickly!" : "You're on the court. Eyes on the rim!", "", 2400);

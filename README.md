@@ -25,6 +25,20 @@ Every drill plays on a regulation 3D court built with [three.js](https://threejs
 - **Lockdown Defense:** the camera is behind you in your stance while number 23 dribbles, fakes and rises to shoot.
 - **Smart Passing:** you stand at the top of the key with three teammates and their defenders. Tap the open teammate on the court.
 
+### Touch controls that copy the real move
+
+On a phone or tablet, each move is a gesture that matches what your body does on a real court. A ghost finger shows each gesture the first time.
+
+| Drill | Real move | Touch gesture |
+|---|---|---|
+| Shooting | Bend your knees and push the ball up | Swipe UP from the ball toward the hoop. A longer swipe means more legs (power); a straight swipe means elbow in |
+| Dribble | Cross the ball to the other hand | Swipe left or right (or tap that side). Swipe DOWN for a retreat dribble |
+| Layup | Right foot, left foot, up | Your thumbs are your feet: tap the left or right side, then swipe UP on the shooting-hand side. Both thumbs together = jump stop |
+| Defense | Slide your feet, hand up, poke | Drag to slide, swipe UP for a hand up, tap the ball to poke |
+| Passing | Look, then throw where the ball should go | Tap the open teammate, then drag the ball to CHEST, OVER the hands, or the BOUNCE spot. Tap your ball to pass-fake |
+
+The buttons and keyboard keys still work, for laptops.
+
 On devices without 3D graphics (no WebGL), each drill uses its original 2D view with the same rules.
 
 Stars raise your rank: Rookie → Starter → Captain → All-Star → MVP → Hall of Famer. Progress is saved in the browser.
