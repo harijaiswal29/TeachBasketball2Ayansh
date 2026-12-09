@@ -3,6 +3,17 @@
   "use strict";
 
   const HA = (window.HA = {});
+  // older iPhones (iOS 15 and below) don't have roundRect on canvas yet
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      r = Math.max(0, Math.min(typeof r === "number" ? r : (r && r[0]) || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      return this;
+    };
+  }
+  // phones and tablets: touch gestures replace most buttons
+  HA.touch = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
   HA.W = 360;
   HA.H = 480;
   HA.drills = [];
@@ -67,6 +78,15 @@
     tick: () => tone(1000, 0.04, "square", 0.04),
     cheer: () => { noise(0.8, 0.12, 900); tone(523, 0.12, "square", 0.06); setTimeout(() => tone(659, 0.12, "square", 0.06), 120); setTimeout(() => tone(784, 0.25, "square", 0.06), 240); },
   };
+  // a little buzz on phones that support it (Android), so you can FEEL the bounce, the make, the whistle
+  const BUZZ = { bounce: 6, tick: 10, good: 25, swish: [20, 40, 20], bad: 60, whistle: 90, cheer: [30, 50, 30] };
+  Object.keys(BUZZ).forEach((k) => {
+    const play = HA.sfx[k];
+    HA.sfx[k] = (...args) => {
+      if (soundOn && HA.current && navigator.vibrate) { try { navigator.vibrate(BUZZ[k]); } catch (e) { /* not allowed yet */ } }
+      return play(...args);
+    };
+  });
   HA.unlockAudio = ac;
   HA.toggleSound = () => {
     soundOn = !soundOn; saved.sound = soundOn; HA.save();

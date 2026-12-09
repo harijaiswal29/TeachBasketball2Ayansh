@@ -208,6 +208,7 @@
     build,
     start(A) { st.cam = null; st.helpPos = null; A.camera.fov = 64; A.camera.updateProjectionMatrix(); },
     draw, pointer, move, up,
+    touchKeep: [], // on phones these buttons stay; gestures do the rest
     toastPos: "top", // keep messages away from the ball you drag
     hint: "Tap the open teammate, then drag the ball to the target: over, chest or bounce (keys: ← ↑ → then 1 2 3)",
     howto: [

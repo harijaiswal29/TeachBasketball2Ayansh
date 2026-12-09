@@ -210,6 +210,7 @@
     build,
     start() { st.cam = null; st.pos = null; st.rep = -1; st.flash = { L: 0, R: 0 }; },
     draw, pointer, move, up,
+    touchKeep: [], // on phones these buttons stay; gestures do the rest
     hint: "Your thumbs are your feet: tap left / right, then swipe UP with the shooting hand (keys: A D, Q E)",
     howto: [
       "How to play: your thumbs are your feet! When you see GO!, tap the LEFT or RIGHT side of the court for each step, then swipe UP on the side of your shooting hand to lay it up. Right side: tap right, tap left, swipe up on the right. The first 3 reps show you where.",

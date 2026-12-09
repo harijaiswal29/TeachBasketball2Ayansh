@@ -52,6 +52,14 @@ There's no build step. It's plain HTML, CSS and JavaScript.
   - iPhone/iPad (Safari): Share button → **Add to Home Screen**
   - Android (Chrome): ⋮ menu → **Add to Home screen** (or **Install app**)
 
+### Made for phones
+
+- On a phone, touch gestures replace the buttons the gestures cover, so the court is bigger. Only Coach's 1-2-3 finger buttons stay in Dribble Master.
+- Graphics quality adjusts itself: if the phone can't keep a smooth frame rate, it lowers sharpness and then turns off shadows. The setting is remembered.
+- The 3D court is built in the background while you're on the menu, so the first drill starts quickly.
+- The screen stays awake during a drill, Android phones buzz lightly on bounces, makes and whistles, and holding the phone sideways shows "Turn your phone upright".
+- Works on older iPhones too (iOS 15 and below).
+
 ### Turning on GitHub Pages (one time)
 
 1. Open https://github.com/harijaiswal29/TeachBasketball2Ayansh/settings/pages

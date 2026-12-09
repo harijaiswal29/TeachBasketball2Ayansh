@@ -134,6 +134,7 @@
     build,
     start() { st.cam = null; st.prevAx = 180; st.usedHand = false; },
     draw, pointer, move, up,
+    touchKeep: [], // on phones these buttons stay; gestures do the rest
     hint: "Drag to slide your feet · swipe UP = hand up · tap the ball = poke (keys: ← → Space ↓)",
     howto: [
       "How to play: your finger is your feet. Drag left and right anywhere on the court to slide and stay in front of number 23's belly button. When he jumps to shoot, quickly swipe UP to throw your hand up.",

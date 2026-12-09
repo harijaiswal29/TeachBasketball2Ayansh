@@ -379,7 +379,9 @@
   /* ---------- whole arena ---------- */
   function createArena(canvas, name) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // graphics quality: starts sharp, and steps down by itself if the phone can't keep up
+    const gfx = { level: Math.min(3, (HA.saved && HA.saved.gfx) || 0), acc: 0, n: 0, last: 0 };
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [2, 1.5, 1, 1][gfx.level]));
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -396,7 +398,7 @@
     scene.add(new T.HemisphereLight(0xfff1dc, 0x3a2a1a, 0.55));
     const key = new T.SpotLight(0xffffff, 1.6, 40, Math.PI / 5, 0.5, 1.2);
     key.position.set(1.5, 13, 3.5); key.target.position.set(0, 0, 1.5);
-    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004;
+    key.castShadow = gfx.level < 3; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004;
     key.shadow.camera.near = 4; key.shadow.camera.far = 25;
     scene.add(key, key.target);
     [[-6, 12, 8], [6, 12, 8], [0, 12, -2]].forEach(([x, y, z]) => {
@@ -472,7 +474,20 @@
         renderer.setSize(w, h, false);
         camera.aspect = w / h; camera.updateProjectionMatrix();
       },
+      gfx,
       render(dt, ballPos) {
+        const now = performance.now();
+        if (gfx.last && now - gfx.last < 200) { gfx.acc += now - gfx.last; gfx.n++; }
+        gfx.last = now;
+        if (gfx.n >= 90) { // about 1.5 seconds of play: too slow? lower the quality one step
+          const avg = gfx.acc / gfx.n; gfx.acc = 0; gfx.n = 0;
+          if (avg > 26 && gfx.level < 3) {
+            gfx.level++;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, [2, 1.5, 1, 1][gfx.level]));
+            key.castShadow = gfx.level < 3;
+            if (HA.saved) { HA.saved.gfx = gfx.level; HA.save(); }
+          }
+        }
         hoop.updateNet(dt, ballPos);
         if (cheer > 0) { // crowd bounces when you score
           cheer = Math.max(0, cheer - dt * 0.6);
@@ -510,6 +525,15 @@
       if (!layer) { layer = A.layer(); view.build(A, layer, d._v); }
       A.only(layer); A.ball.visible = true;
       A.camera.fov = 52; A.camera.updateProjectionMatrix();
+      // on a phone, hide the buttons the touch gestures replace (bigger court, less clutter)
+      if (HA.touch && view.touchKeep) {
+        const box = HA.$("controls"); let shown = 0;
+        [...box.children].forEach((el) => {
+          const keep = view.touchKeep.includes(((el.firstChild && el.firstChild.textContent) || "").trim());
+          el.hidden = !keep; if (keep) shown++;
+        });
+        box.hidden = shown === 0;
+      }
       if (view.start) view.start(A, d._v, level);
       last = performance.now();
     };
@@ -562,6 +586,13 @@
   };
   const ease = (k) => k * k * (3 - 2 * k);
   HA.ease = ease;
+
+  // build the arena in the background while you read the menu, so the first drill starts instantly
+  setTimeout(() => {
+    if (!HA.webgl) return;
+    const A = HA.arena3d.get();
+    try { if (A) A.renderer.compile(A.scene, A.camera); } catch (e) { /* compiled on first draw instead */ }
+  }, 1200);
 
   HA.webgl = (() => {
     try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); }

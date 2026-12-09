@@ -152,6 +152,7 @@
     build,
     start() { st.cam = null; st.meZ = BASE_Z; st.swipe = 0; st.toldBack = false; },
     draw, pointer, move, up,
+    touchKeep: ["1", "2", "3"], // on phones these buttons stay; gestures do the rest
     hint: "Swipe left / right to cross over" + " · swipe down to retreat · 1 2 3 for Coach's fingers (keys: ← → ↓ 1 2 3)",
     howto: [
       "How to play: you dribble automatically. When a red defender hand reaches for the ball, SWIPE the other way to cross the ball over to your other hand (or tap that side). After 10 seconds Coach holds up fingers: look up and tap 1, 2 or 3.",

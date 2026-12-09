@@ -19,6 +19,15 @@
     "Earn at least 1 star on a level to unlock the next one.",
   ];
   let current = null;
+  // keep the phone screen from going dark in the middle of a drill
+  let wake = null;
+  async function keepAwake(on) {
+    try {
+      if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); }
+      else if (!on && wake) { const w = wake; wake = null; await w.release(); }
+    } catch (e) { wake = null; }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && HA.current) keepAwake(true); });
   let level = 1;
 
   /* ---------- levels and stars ---------- */
@@ -138,6 +147,7 @@
     HA.show("play");
     d.start(level);
     HA.paused = false;
+    keepAwake(true);
     requestAnimationFrame(HA.fitCanvas);
   }
 
@@ -145,7 +155,7 @@
     const d = current, lv = level, L = info(d, lv);
     HA.paused = true;
     const show = () => {
-      HA.current = null;
+      HA.current = null; keepAwake(false);
       const prev = starsFor(d, lv);
       const wasLocked = lv < numLevels(d) && !unlocked(d, lv + 1);
       if (res.stars > prev) { HA.saved.stars[key(d, lv)] = res.stars; HA.save(); }
@@ -177,7 +187,7 @@
   $("start-btn").addEventListener("click", startDrill);
   $("retry-btn").addEventListener("click", startDrill);
   $("next-level-btn").addEventListener("click", () => openLesson(current, level + 1));
-  $("quit-btn").addEventListener("click", () => { HA.current = null; HA.show("home"); renderHome(); });
+  $("quit-btn").addEventListener("click", () => { HA.current = null; keepAwake(false); HA.show("home"); renderHome(); });
   $("sound-btn").addEventListener("click", HA.toggleSound);
   $("sound-btn").textContent = HA.saved.sound === false ? "🔇" : "🔊";
   document.querySelectorAll("[data-go]").forEach((b) =>
